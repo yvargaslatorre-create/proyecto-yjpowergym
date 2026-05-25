@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Rutinas – YJ POWER GYM</title>
+  <link rel="stylesheet" href="../css/styles.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+</head>
+<body>
+  <header class="site-header">
+    <div class="logo">
+      <a href="../index.html"><span class="logo-yj">YJ</span><span class="logo-power">POWER</span><span class="logo-gym">GYM</span></a>
+    </div>
+    <nav class="main-nav">
+      <a href="../index.html">Inicio</a><a href="usuarios.html">Usuarios</a>
+      <a href="rutinas.html" class="active">Rutinas</a>
+      <a href="productos.html">Productos</a><a href="evaluaciones.html">Evaluaciones</a><a href="reportes.html">Reportes</a>
+    </nav>
+    <div class="header-right">
+      <span class="badge-role" id="roleLabel">—</span>
+      <button class="btn-logout" id="btnLogout" onclick="logout()">Salir</button>
+    </div>
+  </header>
+
+  <div class="page-wrap">
+    <div class="page-header">
+      <div><h1>Rutinas de Entrenamiento</h1><p>Asigna y gestiona planes de entrenamiento por usuario</p></div>
+      <button class="btn-primary" onclick="openModal('modalRutina'); resetRutForm()">+ Nueva rutina</button>
+    </div>
+
+    <div class="stats-row" id="statsRow"></div>
+
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Buscar por usuario o tipo…" oninput="renderRut()"/>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Usuario</th><th>Entrenador</th><th>Tipo</th><th>Días</th><th>Duración</th><th>Nivel</th><th>Fecha</th><th>Acciones</th></tr></thead>
+          <tbody id="tbodyRutinas"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay hidden" id="modalRutina">
+    <div class="modal">
+      <h3 id="rutModalTitle">Nueva Rutina</h3>
+      <input type="hidden" id="rutEditId"/>
+      <div class="form-group"><label>Usuario</label><input type="text" id="rUsuario" placeholder="Nombre del usuario"/></div>
+      <div class="form-group"><label>Entrenador</label><input type="text" id="rEntrenador" placeholder="Nombre del entrenador"/></div>
+      <div class="form-group">
+        <label>Tipo de rutina</label>
+        <select id="rTipo"><option>Fuerza</option><option>Cardio</option><option>Funcional</option><option>Híbrida</option><option>Movilidad</option></select>
+      </div>
+      <div class="form-group"><label>Días</label><input type="text" id="rDias" placeholder="Ej: Lun-Mié-Vie"/></div>
+      <div class="form-group"><label>Duración</label><input type="text" id="rDuracion" placeholder="Ej: 60 min"/></div>
+      <div class="form-group">
+        <label>Nivel</label>
+        <select id="rNivel"><option>Básico</option><option>Intermedio</option><option>Avanzado</option></select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeModal('modalRutina')">Cancelar</button>
+        <button class="btn-primary" onclick="guardarRutina()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer"><p>© 2025 YJ Power Gym · Sistema de Gestión v1.0</p></footer>
+
+  <script src="../js/auth.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    const KEY = 'gym_rutinas';
+    let rutinas = getData(KEY, DEFAULT_RUTINAS);
+
+    const nivelBadge = { 'Básico':'badge-green','Intermedio':'badge-orange','Avanzado':'badge-red' };
+    const tipoBadge  = { 'Fuerza':'badge-blue','Cardio':'badge-orange','Funcional':'badge-green','Híbrida':'badge-blue','Movilidad':'badge-green' };
+
+    function renderStats() {
+      document.getElementById('statsRow').innerHTML = `
+        <div class="stat-card"><div class="num">${rutinas.length}</div><div class="lbl">Total rutinas</div></div>
+        <div class="stat-card"><div class="num text-cyan">${[...new Set(rutinas.map(r=>r.usuario))].length}</div><div class="lbl">Usuarios activos</div></div>
+        <div class="stat-card"><div class="num">${rutinas.filter(r=>r.nivel==='Avanzado').length}</div><div class="lbl">Nivel avanzado</div></div>
+      `;
+    }
+
+    function renderRut() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const list = rutinas.filter(r => !q || r.usuario.toLowerCase().includes(q) || r.tipo.toLowerCase().includes(q));
+      const tbody = document.getElementById('tbodyRutinas');
+      if (!list.length) { tbody.innerHTML='<tr><td colspan="9" class="text-center text-muted" style="padding:2rem">Sin resultados</td></tr>'; return; }
+      tbody.innerHTML = list.map(r => `
+        <tr>
+          <td>${r.id}</td><td><strong>${r.usuario}</strong></td>
+          <td class="text-muted">${r.entrenador}</td>
+          <td><span class="badge ${tipoBadge[r.tipo]||'badge-blue'}">${r.tipo}</span></td>
+          <td>${r.dias}</td><td>${r.duracion}</td>
+          <td><span class="badge ${nivelBadge[r.nivel]}">${r.nivel}</span></td>
+          <td class="text-muted">${r.fecha}</td>
+          <td><div class="actions-td">
+            <button class="btn-secondary" style="padding:.3rem .7rem;font-size:.75rem" onclick="editarRutina(${r.id})">Editar</button>
+            <button class="btn-danger" onclick="eliminarRutina(${r.id})">✕</button>
+          </div></td>
+        </tr>
+      `).join('');
+    }
+
+    function resetRutForm() {
+      document.getElementById('rutEditId').value='';
+      document.getElementById('rutModalTitle').textContent='Nueva Rutina';
+      ['rUsuario','rEntrenador','rDias','rDuracion'].forEach(id=>document.getElementById(id).value='');
+    }
+
+    function guardarRutina() {
+      const usuario    = document.getElementById('rUsuario').value.trim();
+      const entrenador = document.getElementById('rEntrenador').value.trim();
+      const tipo       = document.getElementById('rTipo').value;
+      const dias       = document.getElementById('rDias').value.trim();
+      const duracion   = document.getElementById('rDuracion').value.trim();
+      const nivel      = document.getElementById('rNivel').value;
+      if (!usuario || !entrenador) { toast('Usuario y entrenador son obligatorios','error'); return; }
+      const editId = document.getElementById('rutEditId').value;
+      if (editId) {
+        const idx = rutinas.findIndex(r=>r.id===+editId);
+        rutinas[idx] = {...rutinas[idx], usuario, entrenador, tipo, dias, duracion, nivel};
+        toast('Rutina actualizada');
+      } else {
+        rutinas.push({ id: nextId(rutinas), usuario, entrenador, tipo, dias, duracion, nivel, fecha: new Date().toISOString().slice(0,10) });
+        toast('Rutina registrada');
+      }
+      saveData(KEY, rutinas);
+      closeModal('modalRutina');
+      renderStats(); renderRut();
+    }
+
+    function editarRutina(id) {
+      const r = rutinas.find(r=>r.id===id);
+      document.getElementById('rutEditId').value=r.id;
+      document.getElementById('rUsuario').value=r.usuario;
+      document.getElementById('rEntrenador').value=r.entrenador;
+      document.getElementById('rTipo').value=r.tipo;
+      document.getElementById('rDias').value=r.dias;
+      document.getElementById('rDuracion').value=r.duracion;
+      document.getElementById('rNivel').value=r.nivel;
+      document.getElementById('rutModalTitle').textContent='Editar Rutina';
+      openModal('modalRutina');
+    }
+
+    function eliminarRutina(id) {
+      if (!confirm('¿Eliminar esta rutina?')) return;
+      rutinas = rutinas.filter(r=>r.id!==id);
+      saveData(KEY, rutinas); toast('Rutina eliminada','error');
+      renderStats(); renderRut();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => { requireAuth(); renderStats(); renderRut(); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Evaluaciones – YJ POWER GYM</title>
+  <link rel="stylesheet" href="../css/styles.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+</head>
+<body>
+  <header class="site-header">
+    <div class="logo">
+      <a href="../index.html"><span class="logo-yj">YJ</span><span class="logo-power">POWER</span><span class="logo-gym">GYM</span></a>
+    </div>
+    <nav class="main-nav">
+      <a href="../index.html">Inicio</a><a href="usuarios.html">Usuarios</a><a href="rutinas.html">Rutinas</a>
+      <a href="productos.html">Productos</a>
+      <a href="evaluaciones.html" class="active">Evaluaciones</a>
+      <a href="reportes.html">Reportes</a>
+    </nav>
+    <div class="header-right">
+      <span class="badge-role" id="roleLabel">—</span>
+      <button class="btn-logout" id="btnLogout" onclick="logout()">Salir</button>
+    </div>
+  </header>
+
+  <div class="page-wrap">
+    <div class="page-header">
+      <div><h1>Evaluaciones de Entrenadores</h1><p>Calificaciones y retroalimentación del servicio</p></div>
+      <button class="btn-primary" onclick="openModal('modalEval'); resetEvalForm()">+ Nueva evaluación</button>
+    </div>
+
+    <div class="stats-row" id="statsRow"></div>
+
+    <!-- Cards grid -->
+    <div id="evalGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1.2rem;margin-bottom:2rem"></div>
+
+    <!-- Table -->
+    <div class="card">
+      <div class="card-title">Historial completo</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Cliente</th><th>Entrenador</th><th>Calificación</th><th>Comentario</th><th>Fecha</th><th>Acciones</th></tr></thead>
+          <tbody id="tbodyEval"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay hidden" id="modalEval">
+    <div class="modal">
+      <h3>Nueva Evaluación</h3>
+      <div class="form-group"><label>Cliente</label><input type="text" id="eCliente" placeholder="Tu nombre"/></div>
+      <div class="form-group"><label>Entrenador</label><input type="text" id="eEntrenador" placeholder="Nombre del entrenador"/></div>
+      <div class="form-group">
+        <label>Calificación</label>
+        <div class="stars" id="starPicker">
+          <span class="star" data-v="1" onclick="setStar(1)">★</span>
+          <span class="star" data-v="2" onclick="setStar(2)">★</span>
+          <span class="star" data-v="3" onclick="setStar(3)">★</span>
+          <span class="star" data-v="4" onclick="setStar(4)">★</span>
+          <span class="star" data-v="5" onclick="setStar(5)">★</span>
+        </div>
+        <input type="hidden" id="eCalificacion" value="0"/>
+      </div>
+      <div class="form-group"><label>Comentario</label><textarea id="eComentario" placeholder="Escribe tu experiencia…"></textarea></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeModal('modalEval')">Cancelar</button>
+        <button class="btn-primary" onclick="guardarEval()">Enviar evaluación</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer"><p>© 2025 YJ Power Gym · Sistema de Gestión v1.0</p></footer>
+
+  <script src="../js/auth.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    const KEY = 'gym_evaluaciones';
+    let evals = getData(KEY, DEFAULT_EVALUACIONES);
+    let selectedStar = 0;
+
+    function setStar(n) {
+      selectedStar = n;
+      document.getElementById('eCalificacion').value = n;
+      document.querySelectorAll('.star').forEach(s => {
+        s.classList.toggle('active', +s.dataset.v <= n);
+      });
+    }
+
+    function renderStats() {
+      const total = evals.length;
+      const avg   = total ? (evals.reduce((a,e)=>a+e.calificacion,0)/total).toFixed(1) : '—';
+      const top   = evals.filter(e=>e.calificacion===5).length;
+      document.getElementById('statsRow').innerHTML = `
+        <div class="stat-card"><div class="num">${total}</div><div class="lbl">Evaluaciones</div></div>
+        <div class="stat-card"><div class="num text-orange">${avg} ★</div><div class="lbl">Promedio</div></div>
+        <div class="stat-card"><div class="num text-green">${top}</div><div class="lbl">Calificación perfecta</div></div>
+      `;
+    }
+
+    function starColor(n) {
+      if(n>=5) return 'var(--green)';
+      if(n>=4) return 'var(--cyan)';
+      if(n>=3) return 'var(--orange)';
+      return 'var(--red)';
+    }
+
+    function renderGrid() {
+      document.getElementById('evalGrid').innerHTML = evals.map(e=>`
+        <div class="card" style="border-color:${starColor(e.calificacion)}22">
+          <div class="flex-between" style="margin-bottom:.6rem">
+            <strong>${e.entrenador}</strong>
+            <span style="color:var(--orange);font-size:1.1rem">${fmtStars(e.calificacion)}</span>
+          </div>
+          <p class="text-muted" style="font-size:.85rem;margin-bottom:.6rem">"${e.comentario}"</p>
+          <div class="flex-between">
+            <span class="text-muted" style="font-size:.78rem">— ${e.cliente}</span>
+            <span class="text-muted" style="font-size:.78rem">${e.fecha}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderTable() {
+      document.getElementById('tbodyEval').innerHTML = evals.map(e=>`
+        <tr>
+          <td>${e.id}</td><td><strong>${e.cliente}</strong></td><td>${e.entrenador}</td>
+          <td style="color:var(--orange)">${fmtStars(e.calificacion)} (${e.calificacion})</td>
+          <td class="text-muted" style="max-width:250px">${e.comentario}</td>
+          <td class="text-muted">${e.fecha}</td>
+          <td><button class="btn-danger" onclick="eliminarEval(${e.id})">✕</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function resetEvalForm() {
+      ['eCliente','eEntrenador','eComentario'].forEach(id=>document.getElementById(id).value='');
+      selectedStar=0;
+      document.getElementById('eCalificacion').value=0;
+      document.querySelectorAll('.star').forEach(s=>s.classList.remove('active'));
+    }
+
+    function guardarEval() {
+      const cliente     = document.getElementById('eCliente').value.trim();
+      const entrenador  = document.getElementById('eEntrenador').value.trim();
+      const calificacion= +document.getElementById('eCalificacion').value;
+      const comentario  = document.getElementById('eComentario').value.trim();
+      if(!cliente||!entrenador||!calificacion) { toast('Completa todos los campos y elige estrellas','error'); return; }
+      evals.push({id:nextId(evals),cliente,entrenador,calificacion,comentario,fecha:new Date().toISOString().slice(0,10)});
+      saveData(KEY,evals); closeModal('modalEval'); toast('Evaluación registrada');
+      renderStats(); renderGrid(); renderTable();
+    }
+
+    function eliminarEval(id) {
+      if(!confirm('¿Eliminar evaluación?'))return;
+      evals=evals.filter(e=>e.id!==id);
+      saveData(KEY,evals); toast('Evaluación eliminada','error');
+      renderStats(); renderGrid(); renderTable();
+    }
+
+    document.addEventListener('DOMContentLoaded',()=>{ requireAuth(); renderStats(); renderGrid(); renderTable(); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Productos – YJ POWER GYM</title>
+  <link rel="stylesheet" href="../css/styles.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+</head>
+<body>
+  <header class="site-header">
+    <div class="logo">
+      <a href="../index.html"><span class="logo-yj">YJ</span><span class="logo-power">POWER</span><span class="logo-gym">GYM</span></a>
+    </div>
+    <nav class="main-nav">
+      <a href="../index.html">Inicio</a><a href="usuarios.html">Usuarios</a><a href="rutinas.html">Rutinas</a>
+      <a href="productos.html" class="active">Productos</a>
+      <a href="evaluaciones.html">Evaluaciones</a><a href="reportes.html">Reportes</a>
+    </nav>
+    <div class="header-right">
+      <span class="badge-role" id="roleLabel">—</span>
+      <button class="btn-logout" id="btnLogout" onclick="logout()">Salir</button>
+    </div>
+  </header>
+
+  <div class="page-wrap">
+    <div class="page-header">
+      <div><h1>Catálogo y Pedidos</h1><p>Gestiona productos, stock y pedidos de domicilio</p></div>
+      <div class="flex gap-1">
+        <button class="btn-secondary" onclick="switchTab('pedidos')">Ver pedidos</button>
+        <button class="btn-primary" onclick="switchTab('catalogo'); openModal('modalProd'); resetProdForm()">+ Nuevo producto</button>
+      </div>
+    </div>
+
+    <div class="stats-row" id="statsRow"></div>
+
+    <!-- Tabs -->
+    <div style="display:flex;gap:.5rem;margin-bottom:1.5rem">
+      <button id="tabCatalogo" class="btn-primary" onclick="switchTab('catalogo')">Catálogo</button>
+      <button id="tabPedidos"  class="btn-secondary" onclick="switchTab('pedidos')">Pedidos</button>
+    </div>
+
+    <!-- CATALOGO -->
+    <div id="secCatalogo">
+      <div class="search-bar">
+        <input type="text" id="searchProd" placeholder="Buscar producto…" oninput="renderCatalogo()"/>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody id="tbodyProd"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PEDIDOS -->
+    <div id="secPedidos" class="hidden">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:1rem">
+        <button class="btn-primary" onclick="openModal('modalPedido'); resetPedForm()">+ Nuevo pedido</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Cliente</th><th>Producto</th><th>Cant.</th><th>Total</th><th>Estado</th><th>Fecha</th><th>Acciones</th></tr></thead>
+            <tbody id="tbodyPedidos"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Producto -->
+  <div class="modal-overlay hidden" id="modalProd">
+    <div class="modal">
+      <h3 id="prodModalTitle">Nuevo Producto</h3>
+      <input type="hidden" id="prodEditId"/>
+      <div class="form-group"><label>Nombre</label><input type="text" id="pNombre" placeholder="Nombre del producto"/></div>
+      <div class="form-group"><label>Categoría</label>
+        <select id="pCategoria"><option>Suplemento</option><option>Accesorio</option><option>Ropa</option><option>Otro</option></select>
+      </div>
+      <div class="form-group"><label>Precio (COP)</label><input type="number" id="pPrecio" placeholder="50000"/></div>
+      <div class="form-group"><label>Stock</label><input type="number" id="pStock" placeholder="10"/></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeModal('modalProd')">Cancelar</button>
+        <button class="btn-primary" onclick="guardarProd()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Pedido -->
+  <div class="modal-overlay hidden" id="modalPedido">
+    <div class="modal">
+      <h3>Nuevo Pedido</h3>
+      <div class="form-group"><label>Cliente</label><input type="text" id="pedCliente" placeholder="Nombre del cliente"/></div>
+      <div class="form-group"><label>Producto</label>
+        <select id="pedProducto"></select>
+      </div>
+      <div class="form-group"><label>Cantidad</label><input type="number" id="pedCant" value="1" min="1"/></div>
+      <div class="form-group"><label>Estado</label>
+        <select id="pedEstado"><option>Pendiente</option><option>En camino</option><option>Entregado</option></select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeModal('modalPedido')">Cancelar</button>
+        <button class="btn-primary" onclick="guardarPedido()">Guardar pedido</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer"><p>© 2025 YJ Power Gym · Sistema de Gestión v1.0</p></footer>
+
+  <script src="../js/auth.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    const KPROD = 'gym_productos', KPED = 'gym_pedidos';
+    let productos = getData(KPROD, DEFAULT_PRODUCTOS);
+    let pedidos   = getData(KPED, DEFAULT_PEDIDOS);
+
+    function renderStats() {
+      const valorStock = productos.reduce((a,p)=>a+p.precio*p.stock, 0);
+      document.getElementById('statsRow').innerHTML = `
+        <div class="stat-card"><div class="num">${productos.length}</div><div class="lbl">Productos</div></div>
+        <div class="stat-card"><div class="num text-red">${productos.filter(p=>p.stock===0).length}</div><div class="lbl">Agotados</div></div>
+        <div class="stat-card"><div class="num">${pedidos.length}</div><div class="lbl">Pedidos</div></div>
+        <div class="stat-card"><div class="num text-green">${fmtPesos(valorStock)}</div><div class="lbl">Valor en stock</div></div>
+      `;
+    }
+
+    function switchTab(tab) {
+      document.getElementById('secCatalogo').classList.toggle('hidden', tab!=='catalogo');
+      document.getElementById('secPedidos').classList.toggle('hidden', tab!=='pedidos');
+      document.getElementById('tabCatalogo').className = tab==='catalogo'?'btn-primary':'btn-secondary';
+      document.getElementById('tabPedidos').className  = tab==='pedidos'?'btn-primary':'btn-secondary';
+    }
+
+    function renderCatalogo() {
+      const q = document.getElementById('searchProd').value.toLowerCase();
+      const list = productos.filter(p=>!q||p.nombre.toLowerCase().includes(q)||p.categoria.toLowerCase().includes(q));
+      const tbody = document.getElementById('tbodyProd');
+      tbody.innerHTML = list.map(p => `
+        <tr>
+          <td>${p.id}</td><td><strong>${p.nombre}</strong></td>
+          <td><span class="badge badge-blue">${p.categoria}</span></td>
+          <td>${fmtPesos(p.precio)}</td>
+          <td><span class="${p.stock===0?'text-red':'text-green'}">${p.stock}</span></td>
+          <td><span class="badge ${p.stock>0?'badge-green':'badge-red'}">${p.stock>0?'Disponible':'Agotado'}</span></td>
+          <td><div class="actions-td">
+            <button class="btn-secondary" style="padding:.3rem .7rem;font-size:.75rem" onclick="editarProd(${p.id})">Editar</button>
+            <button class="btn-danger" onclick="eliminarProd(${p.id})">✕</button>
+          </div></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderPedidos() {
+      const estadoBadge = {'Pendiente':'badge-orange','En camino':'badge-blue','Entregado':'badge-green'};
+      document.getElementById('tbodyPedidos').innerHTML = pedidos.map(p=>`
+        <tr>
+          <td>${p.id}</td><td><strong>${p.cliente}</strong></td><td>${p.producto}</td>
+          <td>${p.cantidad}</td><td>${fmtPesos(p.total)}</td>
+          <td><span class="badge ${estadoBadge[p.estado]||'badge-blue'}">${p.estado}</span></td>
+          <td class="text-muted">${p.fecha}</td>
+          <td><button class="btn-danger" onclick="eliminarPedido(${p.id})">✕</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function resetProdForm() {
+      document.getElementById('prodEditId').value='';
+      document.getElementById('prodModalTitle').textContent='Nuevo Producto';
+      ['pNombre','pPrecio','pStock'].forEach(id=>document.getElementById(id).value='');
+    }
+
+    function guardarProd() {
+      const nombre    = document.getElementById('pNombre').value.trim();
+      const categoria = document.getElementById('pCategoria').value;
+      const precio    = +document.getElementById('pPrecio').value;
+      const stock     = +document.getElementById('pStock').value;
+      if (!nombre||isNaN(precio)||isNaN(stock)) { toast('Completa todos los campos','error'); return; }
+      const editId = document.getElementById('prodEditId').value;
+      if (editId) {
+        const idx = productos.findIndex(p=>p.id===+editId);
+        productos[idx]={...productos[idx],nombre,categoria,precio,stock,estado:stock>0?'Disponible':'Agotado'};
+        toast('Producto actualizado');
+      } else {
+        productos.push({id:nextId(productos),nombre,categoria,precio,stock,estado:stock>0?'Disponible':'Agotado'});
+        toast('Producto agregado');
+      }
+      saveData(KPROD,productos); closeModal('modalProd'); renderStats(); renderCatalogo();
+    }
+
+    function editarProd(id) {
+      const p=productos.find(p=>p.id===id);
+      document.getElementById('prodEditId').value=p.id;
+      document.getElementById('pNombre').value=p.nombre;
+      document.getElementById('pCategoria').value=p.categoria;
+      document.getElementById('pPrecio').value=p.precio;
+      document.getElementById('pStock').value=p.stock;
+      document.getElementById('prodModalTitle').textContent='Editar Producto';
+      openModal('modalProd');
+    }
+
+    function eliminarProd(id) {
+      if(!confirm('¿Eliminar?'))return;
+      productos=productos.filter(p=>p.id!==id);
+      saveData(KPROD,productos); toast('Producto eliminado','error'); renderStats(); renderCatalogo();
+    }
+
+    function resetPedForm() {
+      document.getElementById('pedProducto').innerHTML=
+        productos.filter(p=>p.stock>0).map(p=>`<option value="${p.nombre}" data-precio="${p.precio}">${p.nombre} – ${fmtPesos(p.precio)}</option>`).join('');
+      document.getElementById('pedCliente').value='';
+      document.getElementById('pedCant').value=1;
+    }
+
+    function guardarPedido() {
+      const cliente   = document.getElementById('pedCliente').value.trim();
+      const selOpt    = document.getElementById('pedProducto');
+      const producto  = selOpt.value;
+      const precio    = +selOpt.options[selOpt.selectedIndex].dataset.precio;
+      const cantidad  = +document.getElementById('pedCant').value;
+      const estado    = document.getElementById('pedEstado').value;
+      if(!cliente||!producto) { toast('Completa los campos','error'); return; }
+      pedidos.push({id:nextId(pedidos),cliente,producto,cantidad,total:precio*cantidad,estado,fecha:new Date().toISOString().slice(0,10)});
+      saveData(KPED,pedidos); closeModal('modalPedido'); toast('Pedido registrado'); renderStats(); renderPedidos();
+    }
+
+    function eliminarPedido(id) {
+      if(!confirm('¿Eliminar pedido?'))return;
+      pedidos=pedidos.filter(p=>p.id!==id);
+      saveData(KPED,pedidos); toast('Pedido eliminado','error'); renderStats(); renderPedidos();
+    }
+
+    document.addEventListener('DOMContentLoaded',()=>{ requireAuth(); renderStats(); renderCatalogo(); renderPedidos(); });
+  </script>
+</body>
+</html>

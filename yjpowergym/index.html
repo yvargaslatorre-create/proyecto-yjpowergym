@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>YJ POWER GYM – Sistema de Gestión</title>
+  <link rel="stylesheet" href="css/styles.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+</head>
+<body class="login-page">
+
+  <!-- ── HEADER ── -->
+  <header class="site-header">
+    <div class="logo">
+      <span class="logo-yj">YJ</span>
+      <span class="logo-power">POWER</span>
+      <span class="logo-gym">GYM</span>
+    </div>
+    <nav class="main-nav">
+      <a href="index.html" class="active">Inicio</a>
+      <a href="pages/usuarios.html">Usuarios</a>
+      <a href="pages/rutinas.html">Rutinas</a>
+      <a href="pages/productos.html">Productos</a>
+      <a href="pages/evaluaciones.html">Evaluaciones</a>
+      <a href="pages/reportes.html">Reportes</a>
+    </nav>
+    <div class="header-right">
+      <span class="badge-role" id="roleLabel">Invitado</span>
+      <button class="btn-logout hidden" id="btnLogout" onclick="logout()">Salir</button>
+    </div>
+  </header>
+
+  <!-- ── HERO / LOGIN ── -->
+  <main class="hero">
+    <div class="hero-bg">
+      <div class="hero-grid"></div>
+      <div class="hero-glow g1"></div>
+      <div class="hero-glow g2"></div>
+    </div>
+
+    <div class="hero-content">
+      <div class="hero-text">
+        <p class="hero-eyebrow">Bogotá · Sector Bosa</p>
+        <h1 class="hero-title">ENTRENA<br/><span>SIN LÍMITES</span></h1>
+        <p class="hero-desc">Sistema integral de gestión para el centro de entrenamiento YJ Power Gym. Controla usuarios, rutinas, productos y evaluaciones desde un solo lugar.</p>
+        <div class="hero-stats">
+          <div class="stat"><strong>200+</strong><span>Usuarios activos</span></div>
+          <div class="stat"><strong>15</strong><span>Entrenadores</span></div>
+          <div class="stat"><strong>50+</strong><span>Máquinas</span></div>
+        </div>
+      </div>
+
+      <div class="login-card" id="loginCard">
+        <h2>Acceder al sistema</h2>
+        <p class="login-sub">Ingresa tus credenciales</p>
+
+        <div id="loginError" class="alert alert-error hidden">Usuario o contraseña incorrectos</div>
+        <div id="loginSuccess" class="alert alert-success hidden">¡Bienvenido! Redirigiendo…</div>
+
+        <div class="form-group">
+          <label>Usuario</label>
+          <input type="text" id="inputUser" placeholder="admin / entrenador / cliente" autocomplete="off"/>
+        </div>
+        <div class="form-group">
+          <label>Contraseña</label>
+          <input type="password" id="inputPass" placeholder="••••••••"/>
+        </div>
+        <button class="btn-primary full" onclick="login()">Iniciar sesión</button>
+
+        <div class="login-hint">
+          <p><strong>Demo:</strong></p>
+          <p>admin / admin123</p>
+          <p>entrenador / gym2024</p>
+          <p>cliente / cliente1</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ── FEATURES ── -->
+  <section class="features">
+    <h2 class="section-title">Módulos del sistema</h2>
+    <div class="features-grid">
+      <a href="pages/usuarios.html" class="feature-card">
+        <div class="fc-icon">👤</div>
+        <h3>Gestión de Usuarios</h3>
+        <p>Registra, edita y consulta los datos de todos los miembros del gimnasio.</p>
+      </a>
+      <a href="pages/rutinas.html" class="feature-card">
+        <div class="fc-icon">💪</div>
+        <h3>Rutinas</h3>
+        <p>Asigna y consulta planes de entrenamiento personalizados por usuario.</p>
+      </a>
+      <a href="pages/productos.html" class="feature-card">
+        <div class="fc-icon">🛒</div>
+        <h3>Productos y Pedidos</h3>
+        <p>Catálogo de suplementos, control de stock y gestión de domicilios.</p>
+      </a>
+      <a href="pages/evaluaciones.html" class="feature-card">
+        <div class="fc-icon">⭐</div>
+        <h3>Evaluaciones</h3>
+        <p>Califica el servicio de los entrenadores y genera reportes de atención.</p>
+      </a>
+      <a href="pages/reportes.html" class="feature-card">
+        <div class="fc-icon">📊</div>
+        <h3>Reportes</h3>
+        <p>Historial de solicitudes, evaluaciones y alertas de mantenimiento.</p>
+      </a>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <p>© 2025 YJ Power Gym · Bogotá, Sector Bosa · Sistema de Gestión v1.0</p>
+  </footer>
+
+  <script src="js/auth.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

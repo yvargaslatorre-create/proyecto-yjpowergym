@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Reportes – YJ POWER GYM</title>
+  <link rel="stylesheet" href="../css/styles.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+</head>
+<body>
+  <header class="site-header">
+    <div class="logo">
+      <a href="../index.html"><span class="logo-yj">YJ</span><span class="logo-power">POWER</span><span class="logo-gym">GYM</span></a>
+    </div>
+    <nav class="main-nav">
+      <a href="../index.html">Inicio</a><a href="usuarios.html">Usuarios</a><a href="rutinas.html">Rutinas</a>
+      <a href="productos.html">Productos</a><a href="evaluaciones.html">Evaluaciones</a>
+      <a href="reportes.html" class="active">Reportes</a>
+    </nav>
+    <div class="header-right">
+      <span class="badge-role" id="roleLabel">—</span>
+      <button class="btn-logout" id="btnLogout" onclick="logout()">Salir</button>
+    </div>
+  </header>
+
+  <div class="page-wrap">
+    <div class="page-header">
+      <div><h1>Reportes del Sistema</h1><p>Resumen general y alertas de mantenimiento</p></div>
+      <button class="btn-primary" onclick="openModal('modalMant')">+ Reporte de mantenimiento</button>
+    </div>
+
+    <!-- KPIs generales -->
+    <div class="stats-row" id="kpiRow"></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-bottom:2rem">
+
+      <!-- Últimas evaluaciones -->
+      <div class="card">
+        <div class="card-title">📊 Últimas evaluaciones</div>
+        <div id="evalList"></div>
+      </div>
+
+      <!-- Pedidos recientes -->
+      <div class="card">
+        <div class="card-title">📦 Pedidos recientes</div>
+        <div id="pedidosList"></div>
+      </div>
+    </div>
+
+    <!-- Mantenimiento -->
+    <div class="card">
+      <div class="flex-between" style="margin-bottom:1rem">
+        <div class="card-title" style="margin-bottom:0">🔧 Reportes de mantenimiento</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Máquina</th><th>Descripción</th><th>Prioridad</th><th>Estado</th><th>Fecha</th><th>Acción</th></tr></thead>
+          <tbody id="tbodyMant"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Mantenimiento -->
+  <div class="modal-overlay hidden" id="modalMant">
+    <div class="modal">
+      <h3>Nuevo Reporte de Mantenimiento</h3>
+      <div class="form-group"><label>Máquina / Equipo</label>
+        <select id="mMaquina">
+          <option>Caminadora #1</option><option>Caminadora #2</option>
+          <option>Elíptica #1</option><option>Bicicleta estática #1</option>
+          <option>Press de banca</option><option>Polea alta</option>
+          <option>Rack de pesas</option><option>Área de pesas libres</option>
+          <option>Vestiarios</option><option>Recepción</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Descripción del problema</label>
+        <textarea id="mDesc" placeholder="Describe la falla o necesidad de mantenimiento…"></textarea>
+      </div>
+      <div class="form-group"><label>Prioridad</label>
+        <select id="mPrioridad"><option>Alta</option><option>Media</option><option>Baja</option></select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeModal('modalMant')">Cancelar</button>
+        <button class="btn-primary" onclick="guardarMant()">Enviar reporte</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer"><p>© 2025 YJ Power Gym · Sistema de Gestión v1.0</p></footer>
+
+  <script src="../js/auth.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    const KMANT = 'gym_mantenimiento';
+    const DEFAULT_MANT = [
+      { id:1, maquina:'Caminadora #1', descripcion:'Banda desgastada, requiere reemplazo urgente.', prioridad:'Alta', estado:'Pendiente', fecha:'2025-04-10' },
+      { id:2, maquina:'Elíptica #1',   descripcion:'Ruido extraño al pedalear a alta velocidad.',  prioridad:'Media', estado:'En revisión', fecha:'2025-04-18' },
+    ];
+    let mantenimientos = getData(KMANT, DEFAULT_MANT);
+
+    function renderKPIs() {
+      const usuarios    = getData('gym_usuarios', DEFAULT_USERS);
+      const rutinas     = getData('gym_rutinas', DEFAULT_RUTINAS);
+      const productos   = getData('gym_productos', DEFAULT_PRODUCTOS);
+      const evaluaciones= getData('gym_evaluaciones', DEFAULT_EVALUACIONES);
+      const pedidos     = getData('gym_pedidos', DEFAULT_PEDIDOS);
+      const avgEval     = evaluaciones.length ? (evaluaciones.reduce((a,e)=>a+e.calificacion,0)/evaluaciones.length).toFixed(1) : '—';
+
+      document.getElementById('kpiRow').innerHTML = `
+        <div class="stat-card"><div class="num">${usuarios.length}</div><div class="lbl">Usuarios totales</div></div>
+        <div class="stat-card"><div class="num">${rutinas.length}</div><div class="lbl">Rutinas activas</div></div>
+        <div class="stat-card"><div class="num text-green">${productos.filter(p=>p.stock>0).length}</div><div class="lbl">Productos disponibles</div></div>
+        <div class="stat-card"><div class="num text-orange">${avgEval} ★</div><div class="lbl">Promedio evaluaciones</div></div>
+        <div class="stat-card"><div class="num text-red">${mantenimientos.filter(m=>m.estado==='Pendiente').length}</div><div class="lbl">Alertas pendientes</div></div>
+        <div class="stat-card"><div class="num">${pedidos.length}</div><div class="lbl">Pedidos registrados</div></div>
+      `;
+    }
+
+    function renderEvalList() {
+      const evals = getData('gym_evaluaciones', DEFAULT_EVALUACIONES).slice(-4).reverse();
+      document.getElementById('evalList').innerHTML = evals.map(e=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--border)">
+          <div>
+            <strong style="font-size:.9rem">${e.entrenador}</strong>
+            <span class="text-muted" style="font-size:.8rem"> · ${e.cliente}</span>
+          </div>
+          <span style="color:var(--orange)">${fmtStars(e.calificacion)}</span>
+        </div>
+      `).join('') || '<p class="text-muted">Sin evaluaciones</p>';
+    }
+
+    function renderPedidosList() {
+      const peds = getData('gym_pedidos', DEFAULT_PEDIDOS).slice(-4).reverse();
+      const colors = {'Pendiente':'badge-orange','En camino':'badge-blue','Entregado':'badge-green'};
+      document.getElementById('pedidosList').innerHTML = peds.map(p=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--border)">
+          <div>
+            <strong style="font-size:.9rem">${p.producto}</strong>
+            <span class="text-muted" style="font-size:.8rem"> · ${p.cliente}</span>
+          </div>
+          <span class="badge ${colors[p.estado]||'badge-blue'}">${p.estado}</span>
+        </div>
+      `).join('') || '<p class="text-muted">Sin pedidos</p>';
+    }
+
+    function renderMant() {
+      const prioColor = {'Alta':'badge-red','Media':'badge-orange','Baja':'badge-green'};
+      const estadoColor = {'Pendiente':'badge-red','En revisión':'badge-orange','Resuelto':'badge-green'};
+      document.getElementById('tbodyMant').innerHTML = mantenimientos.map(m=>`
+        <tr>
+          <td>${m.id}</td><td><strong>${m.maquina}</strong></td>
+          <td class="text-muted" style="max-width:260px">${m.descripcion}</td>
+          <td><span class="badge ${prioColor[m.prioridad]}">${m.prioridad}</span></td>
+          <td><span class="badge ${estadoColor[m.estado]}">${m.estado}</span></td>
+          <td class="text-muted">${m.fecha}</td>
+          <td><div class="actions-td">
+            <button class="btn-secondary" style="padding:.3rem .7rem;font-size:.75rem" onclick="cambiarEstado(${m.id})">Estado</button>
+            <button class="btn-danger" onclick="eliminarMant(${m.id})">✕</button>
+          </div></td>
+        </tr>
+      `).join('') || '<tr><td colspan="7" class="text-center text-muted" style="padding:2rem">Sin reportes de mantenimiento</td></tr>';
+    }
+
+    function guardarMant() {
+      const maquina    = document.getElementById('mMaquina').value;
+      const descripcion= document.getElementById('mDesc').value.trim();
+      const prioridad  = document.getElementById('mPrioridad').value;
+      if(!descripcion) { toast('Describe el problema','error'); return; }
+      mantenimientos.push({id:nextId(mantenimientos),maquina,descripcion,prioridad,estado:'Pendiente',fecha:new Date().toISOString().slice(0,10)});
+      saveData(KMANT,mantenimientos); closeModal('modalMant');
+      toast('Reporte de mantenimiento enviado'); renderKPIs(); renderMant();
+    }
+
+    function cambiarEstado(id) {
+      const estados = ['Pendiente','En revisión','Resuelto'];
+      const m = mantenimientos.find(m=>m.id===id);
+      const idx = estados.indexOf(m.estado);
+      m.estado = estados[(idx+1)%estados.length];
+      saveData(KMANT,mantenimientos); renderMant(); renderKPIs();
+      toast(`Estado actualizado: ${m.estado}`);
+    }
+
+    function eliminarMant(id) {
+      if(!confirm('¿Eliminar reporte?'))return;
+      mantenimientos=mantenimientos.filter(m=>m.id!==id);
+      saveData(KMANT,mantenimientos); toast('Reporte eliminado','error'); renderMant(); renderKPIs();
+    }
+
+    document.addEventListener('DOMContentLoaded',()=>{ requireAuth(); renderKPIs(); renderEvalList(); renderPedidosList(); renderMant(); });
+  </script>
+</body>
+</html>
